@@ -37,7 +37,7 @@ class SimulationScreen extends StatelessWidget {
                         : MainAxisAlignment.end,
                     children: [
                       Transform.rotate(
-                        angle: arrow.direction == 'clientToServer' ? 0 : 3.1416, // pi radianes
+                        angle: arrow.direction == 'clientToServer' ? 0 : 3.1416,
                         child: Icon(
                           Icons.arrow_right_alt,
                           color: arrow.isAck ? Colors.blue : Colors.green,
@@ -46,7 +46,9 @@ class SimulationScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        arrow.isAck
+                        arrow.label != null
+                            ? arrow.label!
+                            : arrow.isAck
                             ? 'ACK ${arrow.segmentNumber}'
                             : 'SEG ${arrow.segmentNumber}',
                         style: const TextStyle(fontSize: 16),
@@ -73,7 +75,35 @@ class SimulationScreen extends StatelessWidget {
 
     List<_SegmentArrow> arrows = [];
     int segmentCounter = 1;
+    //
+    arrows.add(_SegmentArrow(
+      direction: 'clientToServer',
+      segmentNumber: 0,
+      isAck: false,
+      label: 'SYN',
+    ));
 
+    arrows.add(_SegmentArrow(
+      direction: 'serverToClient',
+      segmentNumber: 0,
+      isAck: true,
+      label: 'SYN-ACK',
+    ));
+
+    arrows.add(_SegmentArrow(
+      direction: 'clientToServer',
+      segmentNumber: 0,
+      isAck: true,
+      label: 'ACK',
+    ));
+    arrows.add(_SegmentArrow(
+        direction: 'clientToServer',
+        segmentNumber: 0,
+        isAck: true,
+        label: 'ACK-HTTPGET',
+    )
+    );
+    //Mantenimiento
     while (segmentCounter <= totalSegments) {
       int windowEnd =
       (segmentCounter + segmentsPerWindow - 1).clamp(1, totalSegments);
@@ -81,7 +111,7 @@ class SimulationScreen extends StatelessWidget {
       // Flechas del cliente al servidor (segmentos)
       for (int i = segmentCounter; i <= windowEnd; i++) {
         arrows.add(_SegmentArrow(
-          direction: 'clientToServer',
+          direction: 'serverToClient',
           segmentNumber: i,
           isAck: false,
         ));
@@ -89,26 +119,49 @@ class SimulationScreen extends StatelessWidget {
 
       // Flecha de ACK del servidor al cliente
       arrows.add(_SegmentArrow(
-        direction: 'serverToClient',
+        direction: 'clientToServer',
         segmentNumber: windowEnd,
         isAck: true,
       ));
 
       segmentCounter = windowEnd + 1;
     }
+    arrows.add(_SegmentArrow(
+      direction: 'clientToServer',
+      segmentNumber: 0,
+      isAck: false,
+      label: 'FIN',
+    ));
+
+    arrows.add(_SegmentArrow(
+      direction: 'serverToClient',
+      segmentNumber: 0,
+      isAck: true,
+      label: 'FIN-ACK',
+    ));
+
+    arrows.add(_SegmentArrow(
+      direction: 'clientToServer',
+      segmentNumber: 0,
+      isAck: true,
+      label: 'ACK',
+    ));
 
     return arrows;
   }
 }
 
 class _SegmentArrow {
-  final String direction; // 'clientToServer' o 'serverToClient'
+  final String direction;
   final int segmentNumber;
   final bool isAck;
+  final String? label;
 
   _SegmentArrow({
     required this.direction,
     required this.segmentNumber,
     required this.isAck,
+    this.label,
   });
 }
+
