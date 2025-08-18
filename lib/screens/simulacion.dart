@@ -25,6 +25,50 @@ class SimulationScreen extends StatelessWidget {
               'Intercambio de segmentos:',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween, // cliente a la izquierda, servidor a la derecha
+              children: [
+                // Cliente
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      "assets/images/cliente.png",
+                      width: 64,
+                      height: 64,
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      "Cliente",
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+
+                // Servidor
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      "assets/images/servidor.png",
+                      width: 64,
+                      height: 64,
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      "Servidor",
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
             Expanded(
               child: ListView.builder(
@@ -36,22 +80,36 @@ class SimulationScreen extends StatelessWidget {
                         ? MainAxisAlignment.start
                         : MainAxisAlignment.end,
                     children: [
-                      Transform.rotate(
-                        angle: arrow.direction == 'clientToServer' ? 0 : 3.1416,
-                        child: Icon(
-                          Icons.arrow_right_alt,
-                          color: arrow.isAck ? Colors.blue : Colors.green,
-                          size: 32,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        arrow.label != null
-                            ? arrow.label!
-                            : arrow.isAck
-                            ? 'ACK ${arrow.segmentNumber}'
-                            : 'SEG ${arrow.segmentNumber}',
-                        style: const TextStyle(fontSize: 16),
+                      Stack(
+                        alignment: Alignment.center, // centra los elementos
+                        children: [
+                          Transform.rotate(
+                            angle: arrow.direction == 'clientToServer' ? 0 : 3.1416,
+                            child: Image.asset(
+                              arrow.direction == 'clientToServer'
+                                  ? "assets/images/flecha azul.png"  // flecha para ACK
+                                  : "assets/images/flecha verde.png", // flecha normal
+                              width: 350,
+                              height: 64,
+                            ),
+                          ),
+                          Positioned(
+                            top: 4, // distancia desde arriba de la imagen
+                            child: Text(
+                              arrow.label != null
+                                  ? arrow.label!
+                                  : arrow.isAck
+                                  ? 'ACK'
+                                  : 'SEG ${arrow.segmentNumber}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black, // cámbialo según contraste con la flecha
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   );
