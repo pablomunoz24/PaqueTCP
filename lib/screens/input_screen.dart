@@ -12,9 +12,18 @@ class InputScreen extends StatefulWidget {
 class _InputScreenState extends State<InputScreen> {
   double fileSize = 20;
   double windowSize = 20;
-  double MssSize = 1650;
-  List<double> SizeMTU = [576, 1000, 1460, 1500];
-  double NtMant= 0;
+  double MssSize = 1460;
+
+  // Controladores para cajas de texto
+  late TextEditingController fileCtrl;
+  late TextEditingController windowCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    fileCtrl = TextEditingController(text: fileSize.toInt().toString());
+    windowCtrl = TextEditingController(text: windowSize.toInt().toString());
+  }
 
   void _goToSimulation() {
     final params = TcpParams(
@@ -31,11 +40,18 @@ class _InputScreenState extends State<InputScreen> {
     );
   }
 
+  // ---------- Normalización para no permitir 0 ni valores negativos ----------
+  double _normalizeInput(double num) {
+    if (num <= 0) return 1; // No se permite 0 ni negativos
+    return num;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(title: const Text('Parámetros de Entrada')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
@@ -44,53 +60,80 @@ class _InputScreenState extends State<InputScreen> {
               height: 200,
               child: Image.asset('assets/images/logopaqTCP.png'),
             ),
-            _buildSlider(
-              label: 'Tamaño de archivo (Bytes)',
+
+            // ---------------------------------------------
+            // Campo + slider: Tamaño de archivo
+            // ---------------------------------------------
+            _buildFieldWithSlider(
+              label: "Tamaño de archivo (Bytes)",
+              controller: fileCtrl,
               value: fileSize,
-              min: 20,
+              min: 1,
               max: 10240,
-              onChanged: (v) => setState(() => fileSize = v),
-            ),
-            _buildSlider(
-              label: 'Tamaño de Window (Bytes)',
-              value: windowSize,
-              min: 0,
-              max: 65535,
-              onChanged: (v) => setState(() => windowSize = v),
-            ),
-            DropdownButtonFormField<double>(
-              value: 1460,
-              icon: const Icon(Icons.keyboard_arrow_down),
-              decoration: InputDecoration(
-                labelText: 'Seleccione un tamaño MTU (Bytes)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8.0),
-                ),
-                filled: true,
-                fillColor: Colors.white,
-              ),
-                items: SizeMTU.map((double item) {
-                  return DropdownMenuItem<double>(
-                    value: item,
-                    child: Text(item.toString()),
-                  );
-                }).toList().cast<DropdownMenuItem<double>>(),
-              onChanged: (double? newValue) {
+              onChangedSlider: (v) {
                 setState(() {
-                  MssSize = newValue!;
+                  fileSize = _normalizeInput(v);
+                  fileCtrl.text = fileSize.toInt().toString();
+                });
+              },
+              onChangedText: (txt) {
+                double? num = double.tryParse(txt);
+                if (num == null) return;
+                setState(() {
+                  fileSize = _normalizeInput(num);
                 });
               },
             ),
 
+            // ---------------------------------------------
+            // Campo + slider: Tamaño de ventana
+            // ---------------------------------------------
+            _buildFieldWithSlider(
+              label: "Tamaño de Window (Bytes)",
+              controller: windowCtrl,
+              value: windowSize,
+              min: 1,
+              max: 65535,
+              onChangedSlider: (v) {
+                setState(() {
+                  windowSize = _normalizeInput(v);
+                  windowCtrl.text = windowSize.toInt().toString();
+                });
+              },
+              onChangedText: (txt) {
+                double? num = double.tryParse(txt);
+                if (num == null) return;
+                setState(() {
+                  windowSize = _normalizeInput(num);
+                });
+              },
+            ),
             const SizedBox(height: 30),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                ElevatedButton(
-                  onPressed: _goToSimulation,
-                  child: const Text('Siguiente'),
-                ),
-              ],
+            // ---------------------------------------------
+            // Dropdown MSS/MTU
+            // ---------------------------------------------
+            TextFormField(
+              initialValue: MssSize?.toString(),
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Ingrese el MSS (Bytes)',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              onChanged: (value) {
+                setState(() {
+                  MssSize = double.tryParse(value) ?? 0.0;
+                });
+              },
+            ),
+
+
+            const SizedBox(height: 30),
+
+            ElevatedButton(
+              onPressed: _goToSimulation,
+              child: const Text('Siguiente'),
             ),
           ],
         ),
@@ -98,25 +141,59 @@ class _InputScreenState extends State<InputScreen> {
     );
   }
 
-  Widget _buildSlider({
+  // --------------------------------------------------------------------
+  // Widget: TextField + Slider sincronizados
+  // --------------------------------------------------------------------
+  Widget _buildFieldWithSlider({
     required String label,
+    required TextEditingController controller,
     required double value,
     required double min,
     required double max,
-    required ValueChanged<double> onChanged,
+    required Function(double) onChangedSlider,
+    required Function(String) onChangedText,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        Text('$label: ${value.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold)),
-        Slider(
-          value: value,
-          min: min,
-          max: max,
-          divisions: (max - min).toInt(),
-          label: value.toInt().toString(),
-          onChanged: onChanged,
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: Slider(
+                value: value,
+                min: min,
+                max: max,
+                divisions: (max - min).toInt(),
+                label: value.toInt().toString(),
+                onChanged: onChangedSlider,
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 90,
+              child: TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: onChangedText,
+                onSubmitted: (txt) {
+                  double? num = double.tryParse(txt);
+                  if (num == null) return;
+                  setState(() {
+                    double normalized = _normalizeInput(num);
+                    controller.text = normalized.toInt().toString();
+                  });
+                },
+              ),
+            ),
+          ],
         ),
       ],
     );
